@@ -10,6 +10,8 @@ Monetization-related settings sent with every upload:
   * madeForKids = false            (kids videos get no personalised ads, so much lower earnings)
   * category Music, language Telugu, added to a playlist per god (playlists = more watch time)
 """
+import base64
+import binascii
 import json
 import os
 import sys
@@ -21,13 +23,58 @@ TOKEN = ROOT / "token.json"
 SCOPES = ["https://www.googleapis.com/auth/youtube"]  # upload + playlists
 
 
+def _client_file() -> Path | None:
+    """client_secret.json, or the file as Google names it (client_secret_1234-abc.apps.googleusercontent.com.json)."""
+    if CLIENT.exists():
+        return CLIENT
+    found = sorted(ROOT.glob("client_secret*.json"))
+    return found[0] if found else None
+
+
 def login():
     from google_auth_oauthlib.flow import InstalledAppFlow
-    if not CLIENT.exists():
+    client = _client_file()
+    if not client:
         sys.exit(f"Download your OAuth client (Desktop app) from Google Cloud and save it as {CLIENT}")
-    creds = InstalledAppFlow.from_client_secrets_file(str(CLIENT), SCOPES).run_local_server(port=0)
+    flow = InstalledAppFlow.from_client_secrets_file(str(client), SCOPES)
+    # offline + consent so Google always returns a refresh_token (needed on GitHub, where nobody can log in)
+    creds = flow.run_local_server(port=0, access_type="offline", prompt="consent")
     TOKEN.write_text(creds.to_json(), encoding="utf-8")
     print(f"Saved {TOKEN}\nFor GitHub: paste the whole content of token.json into the secret YOUTUBE_TOKEN_JSON")
+
+
+def _parse_token(raw: str) -> dict:
+    """token.json content -> dict. Forgives common copy-paste slips (BOM, quotes/backticks, base64).
+    Never prints the secret itself."""
+    text = raw.strip().lstrip("﻿").strip()
+    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"`":
+        text = text[1:-1].strip()
+    data = None
+    try:
+        data = json.loads(text)
+    except json.JSONDecodeError:
+        try:
+            data = json.loads(base64.b64decode(text, validate=False).decode("utf-8-sig"))
+        except (binascii.Error, ValueError):
+            pass
+    fix = ("Run  python youtube_upload.py --login  on your PC, open the token.json it creates, and paste ALL "
+           "of it (starting with { and ending with }) into the GitHub secret YOUTUBE_TOKEN_JSON.")
+    if not isinstance(data, dict):
+        raise RuntimeError(f"The YouTube token is not valid JSON ({len(raw)} characters, starts with "
+                           f"{text[:1]!r}). {fix}")
+    if "installed" in data or "web" in data:
+        raise RuntimeError(f"YOUTUBE_TOKEN_JSON holds the client_secret file, not the login token. {fix}")
+    missing = [k for k in ("refresh_token", "client_id", "client_secret") if not data.get(k)]
+    if missing:
+        raise RuntimeError(f"The YouTube token is missing {', '.join(missing)}. {fix}")
+    return data
+
+
+def check_login(log=print):
+    """Called at the start of a run, so a bad token stops it in seconds instead of after an hour of work."""
+    _service()
+    log("  YouTube login OK")
 
 
 def _service():
@@ -38,7 +85,7 @@ def _service():
     if not raw.strip():
         raise RuntimeError("Not logged in to YouTube: run  python youtube_upload.py --login  "
                            "(or set the YOUTUBE_TOKEN_JSON secret on GitHub)")
-    creds = Credentials.from_authorized_user_info(json.loads(raw), SCOPES)
+    creds = Credentials.from_authorized_user_info(_parse_token(raw), SCOPES)
     if not creds.valid:
         creds.refresh(Request())
     return build("youtube", "v3", credentials=creds, cache_discovery=False)

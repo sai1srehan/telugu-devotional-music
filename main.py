@@ -122,6 +122,9 @@ def main():
     log(f"== {day} ({weekday}) | {deity['name']} | {theme['label']} | raga {raga}"
         + (f" | festival: {festival}" if festival else "") + f" | {minutes:.0f} min ==")
 
+    if settings.get("upload", {}).get("enabled", True) and not args.no_upload:
+        youtube_upload.check_login(log)
+
     work = OUT / f"{day}_{key}"
     shutil.rmtree(work, ignore_errors=True)
     work.mkdir(parents=True)
