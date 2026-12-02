@@ -12,16 +12,16 @@ from pathlib import Path
 TTS_RATE = 24000  # Gemini TTS returns 24 kHz, 16-bit, mono PCM
 
 STYLES = [
-    "slowly and devotionally, in a calm, deep, resonant voice like a priest in a temple at dawn, "
-    "stretching the vowels",
-    "softly and gently, with quiet devotion, a little slower, like a prayer said close to the deity",
-    "in a steady, rhythmic temple-chant style, warm and full voice, clear pronunciation",
+    "Chant slowly and devotionally, in a deep calm voice, like a temple priest",
+    "Chant softly and gently, with quiet devotion",
+    "Chant in a steady rhythmic temple style, with a warm full voice",
 ]
 
 
 def _prompt(style: str, mantra_te: str, mantra: str, deity_name: str) -> str:
-    return (f"Chant this Hindu mantra for {deity_name} {style}. Pause gently at the end. "
-            f"Say only the mantra, once, nothing else:\n{mantra_te}\n(pronounced: {mantra})")
+    # Google's documented TTS format "<how to say it>: <text>". Longer instructions can make the speech
+    # model refuse with "Model tried to generate text", so keep it this short.
+    return f"{style}: {mantra_te}"
 
 
 def chants(mantra_te: str, mantra: str, deity_name: str, out_dir: Path, voice_name: str = "Charon",
