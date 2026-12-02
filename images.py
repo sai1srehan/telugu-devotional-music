@@ -6,6 +6,7 @@
 Images used in the last weeks are avoided so each video looks different.
 """
 import hashlib
+import json
 import os
 import random
 import re
@@ -13,6 +14,31 @@ from pathlib import Path
 
 import requests
 from PIL import Image
+
+# Every image Gemini has ever approved, per god (stable page addresses). If Gemini is down on some day,
+# only images from this list are used - they were already checked, so the safety rule still holds.
+APPROVED = Path(__file__).resolve().parent / "output" / "approved_images.json"
+
+
+def ident(item: dict) -> str:
+    """Stable id of an image: its page (Pixabay download links change every day)."""
+    return item.get("page") or item["url"]
+
+
+def _load_approved() -> dict:
+    try:
+        return json.loads(APPROVED.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _remember_approved(god: str, items: list[dict]):
+    data = _load_approved()
+    known = data.setdefault(god, [])
+    known += [i for i in dict.fromkeys(ident(x) for x in items) if i not in known]
+    APPROVED.parent.mkdir(parents=True, exist_ok=True)
+    APPROVED.write_text(json.dumps(data, indent=1, ensure_ascii=False), encoding="utf-8")
+
 
 UA = {"User-Agent": "telugu-devotional-video-maker/1.0 (automated video tool; python-requests)"}
 _GENERIC = {"painting", "raja", "ravi", "varma", "temple", "statue", "idol", "lord", "goddess", "of", "the",
@@ -140,7 +166,8 @@ def gather(deity: dict, n: int, dest: Path, recently_used: set[str], seed: int, 
     rng = random.Random(seed)
     rng.shuffle(found)
     # fresh images first, Ravi Varma paintings first among those
-    found.sort(key=lambda h: (h["url"] in recently_used, not h["ravi_varma"], h["source"] != "wikimedia"))
+    used = lambda h: ident(h) in recently_used or h["url"] in recently_used  # noqa: E731
+    found.sort(key=lambda h: (used(h), not h["ravi_varma"], h["source"] != "wikimedia"))
     candidates = []
     for item in found:
         if len(candidates) >= int(n * 2.5):
@@ -149,8 +176,24 @@ def gather(deity: dict, n: int, dest: Path, recently_used: set[str], seed: int, 
         if path:
             candidates.append({**item, "path": path})
     picked, checked = verify(candidates, deity, log)
+    if checked:
+        _remember_approved(deity["name"], picked)
+    else:
+        # Gemini is down: fall back to images it approved on earlier days (fresh ones first)
+        ok = set(_load_approved().get(deity["name"], []))
+        safe = [h for h in found if ident(h) in ok]
+        if len(safe) >= 4:
+            log(f"  using {len(safe)} images Gemini approved on earlier days (Gemini is unavailable today)")
+            picked = []
+            for item in safe:
+                if len(picked) >= n:
+                    break
+                path = _download(item, dest)
+                if path:
+                    picked.append({**item, "path": path})
+            checked = len(picked) >= 4
     picked = picked[:n]
-    reused = sum(p["url"] in recently_used for p in picked)
+    reused = sum(used(p) for p in picked)
     log(f"  downloaded {len(picked)} images ({reused} used in recent videos)")
     return picked, checked
 
@@ -192,7 +235,7 @@ def verify(cands: list[dict], deity: dict, log=print) -> list[dict]:
                 im.save(b, "JPEG", quality=80)
             parts += [f"Image {i}:", types.Part.from_bytes(data=b.getvalue(), mime_type="image/jpeg")]
         client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-        resp = gemini_models.generate(client, os.getenv("GEMINI_MODEL"), "text", log=log, budget_minutes=10,
+        resp = gemini_models.generate(client, os.getenv("GEMINI_MODEL"), "text", log=log, budget_minutes=25,
                                       contents=parts, config=types.GenerateContentConfig(
                                           response_mime_type="application/json", response_schema=Verdict))
         verdict = Verdict.model_validate_json(resp.text)

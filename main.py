@@ -243,7 +243,7 @@ def main():
 
     history["videos"].append({"date": day.isoformat(), "deity": key, "theme": theme_key, "raga": raga,
                               "music": source, "thumb": thumb_line, "url": url, "short": short_url,
-                              "images": [p["url"] for p in pics]})
+                              "images": [image_mod.ident(p) for p in pics]})
     HISTORY.write_text(json.dumps(history, ensure_ascii=False, indent=1), encoding="utf-8")
     shutil.rmtree(tmp, ignore_errors=True)
     log(f"Done: {url}" + (f" | Short: {short_url}" if short_url else ""))

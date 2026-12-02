@@ -99,11 +99,12 @@ jobs:
           if-no-files-found: ignore
 
       - name: Save history
-        if: steps.yt.outputs.uploaded == 'true'
+        if: always()   # also keeps the list of Gemini-approved images when a run fails later
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add output/history.json
+          [ -f output/approved_images.json ] && git add output/approved_images.json
           git commit -m "Daily video: update history" || echo "nothing to commit"
           git pull --rebase
           git push
