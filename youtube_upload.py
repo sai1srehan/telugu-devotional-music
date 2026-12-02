@@ -117,8 +117,22 @@ def _fit_tags(tags, limit=480):
     return out
 
 
+def publish_time(settings: dict, now=None):
+    """Next 'publish_time_ist' (e.g. "06:00") as a UTC datetime, or None to publish right away
+    (not set, or already passed / less than 10 minutes away today)."""
+    from datetime import datetime, timedelta, timezone
+    hhmm = settings.get("upload", {}).get("publish_time_ist")
+    if not hhmm:
+        return None
+    ist = timezone(timedelta(hours=5, minutes=30))
+    now = now or datetime.now(timezone.utc)
+    h, m = map(int, hhmm.split(":"))
+    at = now.astimezone(ist).replace(hour=h, minute=m, second=0, microsecond=0)
+    return at.astimezone(timezone.utc) if at - now >= timedelta(minutes=10) else None
+
+
 def upload(video: Path, thumbnail: Path | None, title: str, description: str, tags: list[str],
-           settings: dict, log=print) -> str:
+           settings: dict, log=print, publish_at=None) -> str:
     from googleapiclient.errors import HttpError
     from googleapiclient.http import MediaFileUpload
 
@@ -131,6 +145,12 @@ def upload(video: Path, thumbnail: Path | None, title: str, description: str, ta
               "embeddable": True, "license": "youtube"}
     if up.get("ai_disclosure", True):
         status["containsSyntheticMedia"] = True
+    if publish_at and status["privacyStatus"] == "public":
+        # YouTube's scheduled release: private now, public by itself at publishAt
+        status["privacyStatus"] = "private"
+        status["publishAt"] = publish_at.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        log(f"  scheduled to go public at {publish_at.strftime('%H:%M')} UTC "
+            f"({up.get('publish_time_ist')} India time)")
     body = {"snippet": snippet, "status": status}
     media = MediaFileUpload(str(video), mimetype="video/mp4", chunksize=16 * 1024 * 1024, resumable=True)
     request = yt.videos().insert(part="snippet,status", body=body, media_body=media)

@@ -5,6 +5,7 @@ lyrics or a famous singer), no miracle/money promises, real information about th
 so every description is different and useful, and an AI disclosure added by code (not left to Gemini).
 """
 import os
+import re
 
 from pydantic import BaseModel
 
@@ -15,6 +16,7 @@ class Meta(BaseModel):
     tags: list[str]
     short_title: str
     short_description: str
+    hashtags: list[str] = []
 
 
 def _audio_facts(info: dict) -> str:
@@ -57,6 +59,11 @@ Write:
    "devotional instrumental", "{info['theme_label'].lower()} music for meditation".
 4. short_title: max 80 characters for a 1-minute vertical Short, ends with " #shorts".
 5. short_description: 1-2 lines inviting viewers to the full video (the link is added automatically).
+6. hashtags: 10-12 hashtags that Telugu/Indian devotees really search and follow on YouTube right now for
+   this god, this day/occasion (and the current Hindu month/festival season around {info['date']}, e.g.
+   #KarthikaMasam, #Shivaratri, #Dhanurmasam when it applies), and devotional/meditation music. Mix English
+   and Telugu-in-English words. The 3 most searched first (they show above the title). Each starts with #,
+   no spaces, no misleading tags (no singer/movie names, no #lyrics).
 """
 
 
@@ -100,6 +107,22 @@ def write(info: dict, log=print) -> Meta:
     except Exception as e:
         log(f"  ! Gemini metadata failed ({type(e).__name__}: {str(e)[:150]}) - using the template")
         return _fallback(info)
+
+
+def hashtags(meta: "Meta", info: dict, channel_tags: list[str], limit: int = 15) -> list[str]:
+    """Gemini's hashtags + safe defaults + the channel's own, cleaned and de-duplicated.
+    YouTube ignores ALL hashtags on a video that has more than 60, so we keep it to `limit`."""
+    god = info["deity_name"].replace("Lord ", "").replace("Goddess ", "")
+    defaults = [info["mantra"], god, f"{info['weekday'].title()}Special", "DevotionalMusic", "TeluguBhakti"]
+    banned = ("lyric", "song", "singer", "movie", "dj")
+    out, seen = [], set()
+    for t in list(meta.hashtags) + defaults + list(channel_tags):
+        t = "#" + re.sub(r"[^\w]", "", str(t).lstrip("#"))
+        if len(t) < 3 or t.lower() in seen or any(b in t.lower() for b in banned):
+            continue
+        seen.add(t.lower())
+        out.append(t)
+    return out[:limit]
 
 
 def footer(info: dict, music_source: str, credits: list[str], hashtags: list[str], channel: str) -> str:

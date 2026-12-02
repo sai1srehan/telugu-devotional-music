@@ -2,7 +2,8 @@ name: Daily devotional video
 
 on:
   schedule:
-    - cron: "0 22 * * *"   # 22:00 UTC = 03:30 IST -> on YouTube around 04:30 IST, before the morning puja time
+    - cron: "0 21 * * *"   # 21:00 UTC = 02:30 IST. Making the video takes ~1.5-2 h; it is uploaded as
+                           # scheduled and goes public by itself at publish_time_ist (settings.json, 06:00 IST)
   workflow_dispatch:
     inputs:
       deity:

@@ -181,7 +181,8 @@ def main():
     credits = [p["credit"] for p in pics if p["source"] == "wikimedia"]
     if any(p["source"] == "pixabay" for p in pics):
         credits.append("Some images from Pixabay (pixabay.com), free for commercial use")
-    hashtags = settings.get("channel_hashtags", [])
+    hashtags = writer.hashtags(meta, info, settings.get("channel_hashtags", []))
+    log(f"  hashtags: {' '.join(hashtags)}")
     description = meta.description + "\n" + writer.footer(info, source, credits, hashtags,
                                                           settings.get("channel_name", ""))
     tag = f"{festival} special" if festival else f"{weekday} special"
@@ -200,7 +201,8 @@ def main():
         log(f"5/5 Upload skipped. Files are in {work}")
         return
     log("5/5 Upload")
-    vid = youtube_upload.upload(long_mp4, thumb, meta.title, description, meta.tags, settings, log)
+    publish_at = youtube_upload.publish_time(settings)
+    vid = youtube_upload.upload(long_mp4, thumb, meta.title, description, meta.tags, settings, log, publish_at)
     url = f"https://youtu.be/{vid}"
     (work / "youtube_url.txt").write_text(url, encoding="utf-8")
     if settings["upload"].get("playlists", True):
@@ -213,8 +215,8 @@ def main():
         sdesc = f"{meta.short_description}\n▶ {url}\n"
         if chant and ch.get("in_short", True):
             sdesc += f"\n🎙️ {deity['mantra']} - the mantra chant voice is AI-generated (Google Gemini).\n"
-        sdesc += f"\n{' '.join(hashtags)} #shorts"
-        sid = youtube_upload.upload(short_mp4, None, meta.short_title, sdesc, meta.tags, settings, log)
+        sdesc += f"\n#shorts {' '.join(hashtags[:8])}"
+        sid = youtube_upload.upload(short_mp4, None, meta.short_title, sdesc, meta.tags, settings, log, publish_at)
         short_url = f"https://youtu.be/{sid}"
         (work / "short" / "youtube_url.txt").write_text(short_url, encoding="utf-8")
 

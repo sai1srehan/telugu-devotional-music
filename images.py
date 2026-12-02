@@ -173,6 +173,7 @@ def verify(cands: list[dict], deity: dict, log=print) -> list[dict]:
 
         class Verdict(BaseModel):
             good_images_best_first: list[int]
+            best_thumbnail: int
 
         parts = [f"You pick images for a YouTube devotional music video about {deity['name']} "
                  f"({deity['mantra']}). Below are {len(cands)} numbered images. Keep ONLY images that "
@@ -180,7 +181,9 @@ def verify(cands: list[dict], deity: dict, log=print) -> list[dict]:
                  f"in a respectful way, sharp and pleasant to look at for minutes. Reject: ordinary people, "
                  f"crowds, unrelated objects, other gods as the main subject, blurry/damaged scans, images with "
                  f"lots of text or watermarks, anything disrespectful or scary. Return the numbers of the good "
-                 f"images, most beautiful first."]
+                 f"images, most beautiful first. Also give best_thumbnail: the ONE good image that works best as a "
+                 f"small YouTube thumbnail on a phone - the god's face/figure large and close-up, bright warm "
+                 f"colours, high contrast, simple background, no clutter."]
         for i, c in enumerate(cands, 1):
             with Image.open(c["path"]) as im:
                 im = im.convert("RGB")
@@ -192,8 +195,11 @@ def verify(cands: list[dict], deity: dict, log=print) -> list[dict]:
         resp = gemini_models.generate(client, os.getenv("GEMINI_MODEL"), "text", log=log, budget_minutes=10,
                                       contents=parts, config=types.GenerateContentConfig(
                                           response_mime_type="application/json", response_schema=Verdict))
-        keep = [i for i in Verdict.model_validate_json(resp.text).good_images_best_first if 1 <= i <= len(cands)]
-        keep = list(dict.fromkeys(keep))
+        verdict = Verdict.model_validate_json(resp.text)
+        keep = list(dict.fromkeys(i for i in verdict.good_images_best_first if 1 <= i <= len(cands)))
+        if verdict.best_thumbnail in keep:  # first image = thumbnail + opening shot
+            keep.remove(verdict.best_thumbnail)
+            keep.insert(0, verdict.best_thumbnail)
         log(f"  Gemini approved {len(keep)} of {len(cands)} images")
         return [cands[i - 1] for i in keep], True
     except Exception as e:

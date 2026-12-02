@@ -32,6 +32,7 @@
   "upload": {
     "enabled": true,
     "privacy": "public",
+    "publish_time_ist": "06:00",
     "category_id": "10",
     "playlists": true,
     "ai_disclosure": true
