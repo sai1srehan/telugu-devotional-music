@@ -123,7 +123,7 @@ def main():
         + (f" | festival: {festival}" if festival else "") + f" | {minutes:.0f} min ==")
 
     if settings.get("upload", {}).get("enabled", True) and not args.no_upload:
-        youtube_upload.check_login(log)
+        youtube_upload.check_login(log, minutes)
 
     work = OUT / f"{day}_{key}"
     shutil.rmtree(work, ignore_errors=True)

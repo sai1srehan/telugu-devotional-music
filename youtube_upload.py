@@ -71,9 +71,9 @@ def _parse_token(raw: str) -> dict:
     return data
 
 
-def check_login(log=print):
+def check_login(log=print, minutes: float = 0):
     """Called at the start of a run, so a bad token stops it in seconds instead of after an hour of work."""
-    items = _service().channels().list(part="snippet", mine=True).execute().get("items", [])
+    items = _service().channels().list(part="snippet,status", mine=True).execute().get("items", [])
     if not items:
         raise RuntimeError(
             "The YouTube login works, but that Google account has no YouTube channel (youtubeSignupRequired). "
@@ -81,6 +81,12 @@ def check_login(log=print):
             "name on the 'Choose an account' screen), then run  python youtube_upload.py --login  again and "
             "paste the new token.json into the GitHub secret YOUTUBE_TOKEN_JSON.")
     log(f"  YouTube login OK - uploading to channel: {items[0]['snippet']['title']}")
+    long_ok = (items[0].get("status") or {}).get("longUploadsStatus")
+    if minutes > 15 and long_ok != "allowed":
+        raise RuntimeError(
+            f"YouTube only accepts videos over 15 minutes from verified channels (this channel: {long_ok}), "
+            f"and today's video is {minutes:.0f} min. Verify the channel with your phone number at "
+            "https://www.youtube.com/verify (signed in as the channel's account), then run again.")
 
 
 def _service():
