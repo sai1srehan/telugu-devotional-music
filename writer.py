@@ -132,7 +132,7 @@ def footer(info: dict, music_source: str, credits: list[str], hashtags: list[str
              f"🎵 Music: original instrumental in raga {info['raga']}, created with {made}. "
              "No copyrighted songs are used.",
              "ℹ️ This video contains AI-generated / synthetic music and was produced with automated tools.",
-             *([f"🎙️ The mantra chant ({info['mantra']}) is an AI-generated voice (Google Gemini)."]
+             *([f"🎙️ The mantra chant ({info['mantra']}) is an AI-generated voice (text-to-speech)."]
                if info.get("chant") else []),
              "", "🖼️ Images:"]
     lines += [f"• {c}" for c in credits] or ["• Pixabay / Wikimedia Commons (public domain)"]

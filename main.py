@@ -153,7 +153,8 @@ def main():
     takes = []
     if ch.get("in_long", True) or ch.get("in_short", True):
         takes = voice.chants(deity["mantra_te"], deity["mantra"], deity["name"], tmp / "chant",
-                             ch.get("voice", "Charon"), ch.get("takes", 3), log)
+                             ch.get("voice", "te-IN-MohanNeural"), ch.get("takes", 3), log,
+                             ch.get("engine", "edge"))
         if not takes and ch.get("required", True):
             raise SystemExit("The mantra chant voice could not be made (see the lines above), so nothing is "
                              "uploaded today - a video without the chant is not what this channel posts. "
@@ -235,7 +236,7 @@ def main():
     if short_mp4:
         sdesc = f"{meta.short_description}\n▶ {url}\n"
         if takes and ch.get("in_short", True):
-            sdesc += f"\n🎙️ {deity['mantra']} - the mantra chant voice is AI-generated (Google Gemini).\n"
+            sdesc += f"\n🎙️ {deity['mantra']} - the mantra chant voice is AI-generated (text-to-speech).\n"
         sdesc += f"\n#shorts {' '.join(hashtags[:8])}"
         sid = youtube_upload.upload(short_mp4, None, meta.short_title, sdesc, meta.tags, settings, log, publish_at)
         short_url = f"https://youtu.be/{sid}"

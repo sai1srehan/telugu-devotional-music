@@ -23,7 +23,8 @@
     "long_repeats": 4,
     "takes": 3,
     "required": true,
-    "voice": "Charon"
+    "engine": "edge",
+    "voice": "te-IN-MohanNeural"
   },
 
   "avoid_repeat_days": 21,

@@ -1,9 +1,14 @@
-"""AI mantra chant (Gemini text-to-speech, free tier).
+"""AI mantra chant (text-to-speech).
 
-Gemini speaks the god's mantra like a temple chant. To keep it from sounding like one clip on repeat,
+Engines (settings.json -> chant.engine):
+  * "edge"   - Microsoft Edge's free Telugu neural voices (te-IN-MohanNeural / te-IN-ShrutiNeural), no key.
+               Not an official API, so it could stop working one day; the run then stops (chant is required).
+  * "gemini" - Gemini text-to-speech, only if your Gemini key has a TTS model (free keys currently don't).
+
+The voice speaks the god's mantra like a temple chant. To keep it from sounding like one clip on repeat,
 it records several different takes (different delivery each time); video.chant_track then mixes them
 in varying order, with varying pauses and loudness.
-If text-to-speech fails for any reason, the videos are simply made without a voice (never fails the run).
+If no take can be made, main.py stops the run (settings: chant.required) instead of posting without the chant.
 """
 import os
 import wave
@@ -24,9 +29,44 @@ def _prompt(style: str, mantra_te: str, mantra: str, deity_name: str) -> str:
     return f"{style}: {mantra_te}"
 
 
-def chants(mantra_te: str, mantra: str, deity_name: str, out_dir: Path, voice_name: str = "Charon",
-           takes: int = 3, log=print) -> list[Path]:
+# edge: (speed, pitch) per take - slow and deep, a bit softer, slowest and deepest
+EDGE_TAKES = [("-35%", "-6Hz"), ("-28%", "-3Hz"), ("-42%", "-9Hz")]
+
+
+def _edge(mantra_te: str, out_dir: Path, voice_name: str, takes: int, log) -> list[Path]:
+    import asyncio
+
+    import edge_tts
+
+    from media import duration, ffmpeg
+    made = []
+    for i, (rate, pitch) in enumerate(EDGE_TAKES[:max(1, takes)]):
+        mp3, wav_out = out_dir / f"chant_{i + 1}.mp3", out_dir / f"chant_{i + 1}.wav"
+        try:
+            asyncio.run(asyncio.wait_for(
+                edge_tts.Communicate(mantra_te, voice_name, rate=rate, pitch=pitch).save(str(mp3)), timeout=60))
+            # 24 kHz mono wav with a short silence at both ends (what video.chant_track expects)
+            ffmpeg(["-i", mp3, "-af", "adelay=150,apad=pad_dur=0.4", "-ac", 1, "-ar", TTS_RATE, wav_out])
+            secs = duration(wav_out)
+            if not 0.8 <= secs <= 20:
+                log(f"  ! chant take {i + 1} came out {secs:.1f}s long - skipped")
+                continue
+            made.append(wav_out)
+            log(f"  chant take {i + 1} ready ({secs:.1f}s, voice {voice_name})")
+        except Exception as e:
+            log(f"  ! chant take {i + 1} failed ({type(e).__name__}: {str(e)[:150]})")
+    return made
+
+
+def chants(mantra_te: str, mantra: str, deity_name: str, out_dir: Path, voice_name: str = "te-IN-MohanNeural",
+           takes: int = 3, log=print, engine: str = "edge") -> list[Path]:
     """Records up to `takes` different chants of the mantra (wav files). Empty list if none could be made."""
+    if engine == "edge":
+        out_dir.mkdir(parents=True, exist_ok=True)
+        made = _edge(mantra_te, out_dir, voice_name, takes, log)
+        if not made:
+            log("  ! no mantra chant could be made - videos without chant")
+        return made
     if not os.getenv("GEMINI_API_KEY"):
         log("  (no GEMINI_API_KEY - videos without mantra chant)")
         return []
