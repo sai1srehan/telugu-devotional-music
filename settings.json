@@ -14,9 +14,15 @@
 
   "shorts": {
     "enabled": true,
-    "seconds": 58,
-    "mantra_chant": true,
-    "chant_voice": "Charon"
+    "seconds": 58
+  },
+
+  "chant": {
+    "in_short": true,
+    "in_long": true,
+    "long_every_minutes": 3,
+    "long_repeats": 4,
+    "voice": "Charon"
   },
 
   "avoid_repeat_days": 21,

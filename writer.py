@@ -17,21 +17,37 @@ class Meta(BaseModel):
     short_description: str
 
 
+def _audio_facts(info: dict) -> str:
+    if info.get("chant"):
+        return (f"- Voice: the mantra \"{info['mantra']}\" is chanted by an AI voice ({info.get('chant_reps', 4)} "
+                f"times every {info.get('chant_every', 3)} minutes) over the instrumental music. "
+                "No singing, NO lyrics, NO singer, not a song.")
+    return "- There are NO vocals, NO lyrics, NO chanting, NO singer. Pure instrumental."
+
+
+def _title_rule(info: dict) -> str:
+    if info.get("chant"):
+        return ("Must include the god's name, the instrument, the duration and the word \"Mantra\".\n"
+                "   Never say song, lyrics, vocals, singer names or movie names.")
+    return ("Must include the god's name, the instrument, the duration and the word \"Instrumental\" or "
+            "\"Music\".\n   Never say song, lyrics, chanting, mantra chanting, vocals, singer names or movie names.")
+
+
 def _prompt(info: dict) -> str:
     occasion = f"{info['festival']} special" if info.get("festival") else f"{info['weekday'].title()} special"
-    return f"""You write YouTube metadata for a Telugu devotional INSTRUMENTAL music channel.
+    kind = "INSTRUMENTAL music + mantra chant" if info.get("chant") else "INSTRUMENTAL music"
+    return f"""You write YouTube metadata for a Telugu devotional {kind} channel.
 
 Today's video:
 - God: {info['deity_name']} ({info['deity_te']}), mantra shown on screen: {info['mantra']} / {info['mantra_te']}
 - Occasion: {occasion} (upload date {info['date']}, {info['weekday']})
 - Music: {info['minutes']:.0f} minutes, {info['theme_label']} instrumental, Carnatic raga {info['raga']}, mood: {info['mood']}
-- There are NO vocals, NO lyrics, NO chanting, NO singer. Pure instrumental.
+{_audio_facts(info)}
 
 Write:
 1. title: max 95 characters. Mix Telugu script and English like popular Telugu devotional channels,
    e.g. "<Occasion> | <Telugu mantra or god name> | <God> <Instrument> Music <N> Hour | Peaceful Devotional".
-   Must include the god's name, the instrument, the duration and the word "Instrumental" or "Music".
-   Never say song, lyrics, chanting, mantra chanting, vocals, singer names or movie names.
+   {_title_rule(info)}
 2. description: 120-220 words. First 2 lines are the hook (shown in search). Then a short Telugu paragraph
    on why devotees worship {info['deity_name']} on this day/occasion (well-known traditional facts only),
    then an English paragraph with the same idea, then "Best for:" with 3-4 uses (morning puja, meditation,
@@ -47,7 +63,8 @@ Write:
 def _fallback(info: dict) -> Meta:
     occ = info.get("festival") or f"{info['weekday'].title()} Special"
     hrs = f"{info['minutes'] / 60:g} Hour" if info["minutes"] >= 60 else f"{info['minutes']:.0f} Min"
-    title = f"{occ} | {info['mantra_te']} | {info['deity_name']} {info['theme_label']} Music {hrs} | Instrumental"
+    end = "Mantra & Instrumental" if info.get("chant") else "Instrumental"
+    title = f"{occ} | {info['mantra_te']} | {info['deity_name']} {info['theme_label']} Music {hrs} | {end}"
     desc = (f"{info['mantra']} - peaceful {info['theme_label'].lower()} instrumental for {info['deity_name']}.\n"
             f"{info['minutes']:.0f} minutes of calm devotional music in raga {info['raga']}.\n\n"
             f"{info['deity_te']} భక్తులందరికీ ఈ ప్రశాంతమైన సంగీతం.\n\n"
@@ -75,7 +92,7 @@ def write(info: dict, log=print) -> Meta:
                                           response_mime_type="application/json", response_schema=Meta,
                                           temperature=0.9))
         meta = Meta.model_validate_json(resp.text)
-        banned = ("lyrics", "chanting", "vocal", "singer", "song by")
+        banned = ("lyrics", "vocal", "singer", "song by") + (() if info.get("chant") else ("chanting",))
         if any(b in meta.title.lower() for b in banned) or len(meta.title) > 100:
             log(f"  ! Gemini title broke the rules ({meta.title!r}) - using the template title")
             meta.title = _fallback(info).title
@@ -92,6 +109,8 @@ def footer(info: dict, music_source: str, credits: list[str], hashtags: list[str
              f"🎵 Music: original instrumental in raga {info['raga']}, created with {made}. "
              "No copyrighted songs are used.",
              "ℹ️ This video contains AI-generated / synthetic music and was produced with automated tools.",
+             *([f"🎙️ The mantra chant ({info['mantra']}) is an AI-generated voice (Google Gemini)."]
+               if info.get("chant") else []),
              "", "🖼️ Images:"]
     lines += [f"• {c}" for c in credits] or ["• Pixabay / Wikimedia Commons (public domain)"]
     if channel:

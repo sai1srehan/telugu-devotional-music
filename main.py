@@ -152,27 +152,31 @@ def main():
     # 3. videos
     log("3/5 Video")
     paths = [p["path"] for p in pics]
+    ch = settings.get("chant", {})
+    chant = None
+    if ch.get("in_long", True) or ch.get("in_short", True):
+        chant = voice.chant(deity["mantra_te"], deity["mantra"], deity["name"], tmp / "chant.wav",
+                            ch.get("voice", "Charon"), log)
+    long_chant = chant if ch.get("in_long", True) else None
     long_mp4 = video.build_long(paths, wav, settings, theme["label"], deity["mantra"], minutes, tmp,
-                                work / "video.mp4", seed, log)
+                                work / "video.mp4", seed, log, long_chant)
     got = duration(long_mp4)
     if abs(got - minutes * 60) > 10:
         raise SystemExit(f"Video came out {got:.0f}s instead of {minutes * 60:.0f}s - not uploading.")
     short_mp4 = None
     if settings.get("shorts", {}).get("enabled", True):
         (work / "short").mkdir()
-        sh = settings.get("shorts", {})
-        chant = None
-        if sh.get("mantra_chant", True):
-            chant = voice.chant(deity["mantra_te"], deity["mantra"], deity["name"], tmp / "chant.wav",
-                                sh.get("chant_voice", "Charon"), log)
         short_mp4 = video.build_short(paths, wav, settings, deity["mantra"], minutes, tmp,
-                                      work / "short" / "video.mp4", seed, log, chant)
+                                      work / "short" / "video.mp4", seed, log,
+                                      chant if ch.get("in_short", True) else None)
 
     # 4. words + thumbnail
     log("4/5 Title, description, thumbnail")
     info = {"deity_name": deity["name"], "deity_te": deity["telugu"], "mantra": deity["mantra"],
             "mantra_te": deity["mantra_te"], "festival": festival, "weekday": weekday, "date": day.isoformat(),
-            "minutes": minutes, "theme_label": theme["label"], "raga": raga, "mood": deity["mood"]}
+            "minutes": minutes, "theme_label": theme["label"], "raga": raga, "mood": deity["mood"],
+            "chant": bool(long_chant), "chant_every": ch.get("long_every_minutes", 3),
+            "chant_reps": ch.get("long_repeats", 4)}
     meta = writer.write(info, log)
     credits = [p["credit"] for p in pics if p["source"] == "wikimedia"]
     if any(p["source"] == "pixabay" for p in pics):
@@ -207,7 +211,7 @@ def main():
     short_url = None
     if short_mp4:
         sdesc = f"{meta.short_description}\n▶ {url}\n"
-        if chant:
+        if chant and ch.get("in_short", True):
             sdesc += f"\n🎙️ {deity['mantra']} - the mantra chant voice is AI-generated (Google Gemini).\n"
         sdesc += f"\n{' '.join(hashtags)} #shorts"
         sid = youtube_upload.upload(short_mp4, None, meta.short_title, sdesc, meta.tags, settings, log)

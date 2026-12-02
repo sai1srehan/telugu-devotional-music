@@ -127,8 +127,31 @@ def render_visuals(images: list[Path], size, seconds_each, fps, overlay_png, wor
     return joined
 
 
-def long_audio(music: Path, total: float, out: Path, xfade=8.0) -> Path:
-    """Repeats the music with smooth crossfades until it fills the video."""
+CHANT_RATE, CHANT_GAP = 48000, 3.0
+
+
+def _chant_track(src: str, length: float, reps: int, every: float, total: float, first: float) -> str:
+    """ffmpeg filter: `reps` chants with pauses, that block repeated every `every` s (0 = once), temple echo."""
+    step = length + CHANT_GAP
+    f = (f"{src}aresample={CHANT_RATE},aformat=channel_layouts=stereo,apad=pad_dur={CHANT_GAP},"
+         f"aloop=loop=-1:size={int(step * CHANT_RATE)},atrim=0:{reps * step - CHANT_GAP:.3f}")
+    if every:
+        f += f",apad=whole_dur={every:.3f},aloop=loop=-1:size={int(every * CHANT_RATE)}"
+    # apad at the end: the chant track must last the whole video, or the mix stops at the last chant
+    return f + (f",atrim=0:{total:.3f},adelay={int(first * 1000)}:all=1,"
+                f"aecho=0.8:0.55:90|180:0.28|0.15,volume=1.5,apad=whole_dur={total + first:.3f}")
+
+
+def _with_chant(music: str, chant_filter: str, out_label: str) -> str:
+    """Mixes the chant over the music; the music dips only while the mantra is being chanted."""
+    return (f"{chant_filter},asplit[v1][v2];{music}aresample={CHANT_RATE},aformat=channel_layouts=stereo[mu];"
+            f"[mu][v1]sidechaincompress=threshold=0.03:ratio=5:attack=40:release=900[md];"
+            f"[md][v2]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95{out_label}")
+
+
+def long_audio(music: Path, total: float, out: Path, xfade=8.0, chant: Path | None = None,
+               chant_every: float = 180, chant_reps: int = 4) -> Path:
+    """Repeats the music with smooth crossfades until it fills the video (+ the mantra chant now and then)."""
     unique = duration(music)
     copies = 1
     while unique * copies - xfade * (copies - 1) < total:
@@ -141,10 +164,17 @@ def long_audio(music: Path, total: float, out: Path, xfade=8.0) -> Path:
             steps.append(f"{prev}[{k}:a]acrossfade=d={xfade}:c1=tri:c2=tri[x{k}]")
             prev = f"[x{k}]"
         chain, last = ";".join(steps), prev
-    fc = f"{chain};{last}atrim=0:{total:.2f},afade=t=in:d=3,afade=t=out:st={total - 8:.2f}:d=8[a]"
+    fades = f"afade=t=in:d=3,afade=t=out:st={total - 8:.2f}:d=8"
+    if chant:
+        ct = _chant_track(f"[{copies}:a]", duration(chant), chant_reps, chant_every, total - 12, 20.0)
+        fc = f"{chain};{last}atrim=0:{total:.2f}[mt];" + _with_chant("[mt]", ct, "[mx]") + f";[mx]{fades}[a]"
+    else:
+        fc = f"{chain};{last}atrim=0:{total:.2f},{fades}[a]"
     args = []
     for _ in range(copies):
         args += ["-i", music]
+    if chant:
+        args += ["-i", chant]
     ffmpeg(args + ["-filter_complex", fc, "-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", out],
            timeout=2400)
     return out
@@ -163,15 +193,9 @@ def short_audio(music: Path, seconds: float, out: Path, chant: Path | None = Non
     if not chant:
         ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-af", fades, "-c:a", "aac", "-b:a", "192k", out])
         return out
-    rate, first, gap = 48000, 2.5, 3.0
     length = duration(chant)
-    step = length + gap
-    reps = max(1, int((seconds - 4 - first + gap) // step))  # whole chants only, done before the fade-out
-    graph = (f"[1:a]aresample={rate},aformat=channel_layouts=stereo,apad=pad_dur={gap},"
-             f"aloop=loop=-1:size={int(step * rate)},atrim=0:{reps * step - gap:.3f},"
-             f"adelay={int(first * 1000)}:all=1,aecho=0.8:0.55:90|180:0.28|0.15,volume=1.5[v];"
-             f"[0:a]aresample={rate},volume=0.5[m];"
-             f"[m][v]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,{fades}[a]")
+    reps = max(1, int((seconds - 4 - 2.5 + CHANT_GAP) // (length + CHANT_GAP)))  # whole chants, before fade-out
+    graph = _with_chant("[0:a]", _chant_track("[1:a]", length, reps, 0, seconds, 2.5), "[mx]") + f";[mx]{fades}[a]"
     ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-i", chant, "-filter_complex", graph,
             "-map", "[a]", "-c:a", "aac", "-b:a", "192k", out])
     return out
@@ -206,7 +230,8 @@ def thumbnail(src: Path, mantra: str, line2: str, tag: str, out: Path, size=(128
     return out
 
 
-def build_long(images, music, settings, theme_label, mantra, minutes, work: Path, out: Path, seed, log=print):
+def build_long(images, music, settings, theme_label, mantra, minutes, work: Path, out: Path, seed, log=print,
+               chant: Path | None = None):
     size = tuple(settings["resolution"])
     fps = settings.get("fps", 24)
     total = minutes * 60
@@ -214,7 +239,9 @@ def build_long(images, music, settings, theme_label, mantra, minutes, work: Path
     log(f"  rendering {len(images)} image segments")
     vis = render_visuals(images, size, settings.get("seconds_per_image", 30), fps, ov, work, "long", seed, log)
     log(f"  building the {minutes:.0f}-minute soundtrack")
-    audio = long_audio(music, total, work / "long_audio.m4a")
+    ch = settings.get("chant", {})
+    audio = long_audio(music, total, work / "long_audio.m4a", chant=chant,
+                       chant_every=ch.get("long_every_minutes", 3) * 60, chant_reps=ch.get("long_repeats", 4))
     mux(vis, audio, total, out)
     return out
 
