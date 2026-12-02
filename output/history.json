@@ -1,4 +1,29 @@
 {
- "videos": [],
+ "videos": [
+  {
+   "date": "2026-12-02",
+   "deity": "krishna",
+   "theme": "veena",
+   "raga": "Mohanam",
+   "music": "synth",
+   "thumb": "MORNING BLESSINGS",
+   "url": "https://youtu.be/VKDBy9Cq0mo",
+   "short": "https://youtu.be/YZEFftUO1Tc",
+   "images": [
+    "https://pixabay.com/get/g6053dce9c45b87c11028e75ad7cfcef353071b3085eee2e0efba671df2f0fb88610de32c27ad2f1bb0922684d43341b261cb0f75b2d098dedf88a102e54869b5_1280.jpg",
+    "https://pixabay.com/get/g9663866cadc491d77b4c0ab7a2ddaebd5a00fee5d428cf272b4d46f15d8590751dccdb65b39f53df615793d9d54b67d4ad811612cf453327e84f36053bbe911d_1280.png",
+    "https://pixabay.com/get/g29b9a9c203338d21d5f8ae5083d1c9b6e757a9635937bedf2a886d8ce160d730b76c7a192762c68af97e32621d4dcd9141cb0642a3c721f92abb6453de02beee_1280.jpg",
+    "https://pixabay.com/get/gb46b1e383b515cb9552f1c31206b2c8c01b2ee6cd8813bcec42d1b55ffaee169916a0226f911f870f085a0caa93e314b5b3e1c36bc3dde09b6c7103d3e0f9911_1280.jpg",
+    "https://pixabay.com/get/gc900d0fb091bef94f91ff50602f79ec0fd90e6a66680dc51dfd18e63bb9866be68af7d6b3f575702d5a356ab2c677168480b30800f4eec8c02e9525c6892da84_1280.png",
+    "https://pixabay.com/get/g0ab1cd71ba3adb571f0f33aa459ca0875049f68d87e23123990170227d7dcae219f8dd677f04812c1d6f89556fd56cb60118622964941538983a9dfc5169cf1b_1280.jpg",
+    "https://pixabay.com/get/ga68b9407f0cfe2299b9b162aa1b90c0ce8ee182c63f9e80796b7773a90ba5de3dca867e9baa85cabad1c4c830692e4851b5a5768094985fe2f69069ed903609d_1280.jpg",
+    "https://upload.wikimedia.org/wikipedia/commons/a/ad/Radha_and_Krishna_by_DHURANDHAR_MV.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled",
+    "https://pixabay.com/get/g6596a50307355a9f49af89f3c86dfdf0c31ce51d6f64d6fef8a3b21b5002f35669b9999672e7ed91e7071b8a773533f3b03408ad22deee18dd61db4439f22e8b_1280.jpg",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a0/Maker_unknown%2C_India_-_Krishna_and_Radha_-_Google_Art_Project.jpg/3840px-Maker_unknown%2C_India_-_Krishna_and_Radha_-_Google_Art_Project.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/98/India%2C_Deccan%2C_Aurangabad%2C_18th_century_-_Gujari_Ragini_%28Krishna_with_Gopis_Playing_the_Flute%29%2C_from_a_%22Ragamala_Se_-_2003.344_-_Cleveland_Museum_of_Art.tif/lossy-page1-3840px-India%2C_Deccan%2C_Aurangabad%2C_18th_century_-_Gujari_Ragini_%28Krishna_with_Gopis_Playing_the_Flute%29%2C_from_a_%22Ragamala_Se_-_2003.344_-_Cleveland_Museum_of_Art.tif.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/India%2C_Rajasthan%2C_Bundi-Kota%2C_18th_century_-_Malar_Ragini-_Krishna_Playing_the_Flute_to_Seven_Gopis_Holding_Musical_Inst_-_1989.343_-_Cleveland_Museum_of_Art.tif/lossy-page1-3840px-thumbnail.tif.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail"
+   ]
+  }
+ ],
  "playlists": {}
 }
