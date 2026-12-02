@@ -6,9 +6,11 @@
 """
 import argparse
 import json
+import math
 import os
 import random
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
@@ -109,11 +111,9 @@ def main():
     if args.music:
         os.environ["MUSIC_SOURCE"] = args.music
     minutes = args.minutes or float(os.getenv("MINUTES") or 0) or settings["video_minutes"]
-    unique_min = min(settings["unique_music_minutes"], minutes)
     n_images = settings["images_per_video"]
     if args.test:
-        minutes, unique_min, n_images = args.minutes or 3, 1.5, 4
-        settings["seconds_per_image"] = 15
+        minutes, n_images = args.minutes or 3, 4
         settings.setdefault("shorts", {})["seconds"] = 20
 
     day = date.fromisoformat(args.date) if args.date else datetime.now(IST).date()
@@ -140,26 +140,41 @@ def main():
     if will_upload and not checked:
         raise SystemExit("Gemini couldn't check the images (see above), so nothing is uploaded today - "
                          "unchecked images can be unrelated or disrespectful, which hurts the channel.")
-    if len(pics) < min(4, n_images):
-        raise SystemExit(f"Only {len(pics)} good images for {deity['name']} - not uploading a low-quality video. "
-                         f"Add more search words for '{key}' in deities.json.")
+    # no repeated content: each image is shown once, so an hour needs enough different images
+    need = max(4, math.ceil(minutes / settings.get("max_minutes_per_image", 7.5)))
+    if len(pics) < min(need, n_images):
+        raise SystemExit(f"Only {len(pics)} good images for {deity['name']} (need {need} so no picture repeats) - "
+                         f"not uploading a low-quality video. Add more search words for '{key}' in deities.json.")
+    paths = [p["path"] for p in pics]
 
-    # 2. music
+    # the long video's pictures are rendered in the background while the music records (saves ~1 hour)
+    pool = ThreadPoolExecutor(max_workers=1)
+    visuals_job = pool.submit(video.long_visuals, paths, settings, theme["label"], deity["mantra"], minutes,
+                              tmp, seed, log)
+
+    # 2. music + mantra chant - the music is as long as the video, so nothing in it repeats
     log("2/5 Music")
-    wav, source = music_mod.make_music(tmp / "music.wav", unique_min * 60, theme, deity, raga, settings, seed, log)
-    log(f"  music ready ({source}, {duration(wav) / 60:.1f} min unique)")
+    ch = settings.get("chant", {})
+    takes = []
+    if ch.get("in_long", True) or ch.get("in_short", True):
+        takes = voice.chants(deity["mantra_te"], deity["mantra"], deity["name"], tmp / "chant",
+                             ch.get("voice", "Charon"), ch.get("takes", 3), log)
+    wav, source = music_mod.make_music(tmp / "music.wav", minutes * 60, theme, deity, raga, settings, seed, log)
+    if duration(wav) < minutes * 60 - 5:  # never loop music to fill the time
+        log(f"  ! music is only {duration(wav) / 60:.1f} min - making the full length with the synth instead")
+        os.environ["MUSIC_SOURCE"] = "synth"
+        wav, source = music_mod.make_music(tmp / "music.wav", minutes * 60, theme, deity, raga, settings, seed, log)
+    log(f"  music ready ({source}, {duration(wav) / 60:.1f} min, all unique)")
 
     # 3. videos
     log("3/5 Video")
-    paths = [p["path"] for p in pics]
-    ch = settings.get("chant", {})
-    chant = None
-    if ch.get("in_long", True) or ch.get("in_short", True):
-        chant = voice.chant(deity["mantra_te"], deity["mantra"], deity["name"], tmp / "chant.wav",
-                            ch.get("voice", "Charon"), log)
-    long_chant = chant if ch.get("in_long", True) else None
-    long_mp4 = video.build_long(paths, wav, settings, theme["label"], deity["mantra"], minutes, tmp,
-                                work / "video.mp4", seed, log, long_chant)
+    long_voice = None
+    if takes and ch.get("in_long", True):
+        long_voice = video.chant_track(takes, minutes * 60, tmp / "long_voice.wav", seed,
+                                       every=ch.get("long_every_minutes", 3) * 60, reps=ch.get("long_repeats", 4))
+    visuals = visuals_job.result()
+    pool.shutdown()
+    long_mp4 = video.finish_long(visuals, wav, minutes, tmp, work / "video.mp4", log, long_voice)
     got = duration(long_mp4)
     if abs(got - minutes * 60) > 10:
         raise SystemExit(f"Video came out {got:.0f}s instead of {minutes * 60:.0f}s - not uploading.")
@@ -168,14 +183,14 @@ def main():
         (work / "short").mkdir()
         short_mp4 = video.build_short(paths, wav, settings, deity["mantra"], minutes, tmp,
                                       work / "short" / "video.mp4", seed, log,
-                                      chant if ch.get("in_short", True) else None)
+                                      takes if ch.get("in_short", True) else None)
 
     # 4. words + thumbnail
     log("4/5 Title, description, thumbnail")
     info = {"deity_name": deity["name"], "deity_te": deity["telugu"], "mantra": deity["mantra"],
             "mantra_te": deity["mantra_te"], "festival": festival, "weekday": weekday, "date": day.isoformat(),
             "minutes": minutes, "theme_label": theme["label"], "raga": raga, "mood": deity["mood"],
-            "chant": bool(long_chant), "chant_every": ch.get("long_every_minutes", 3),
+            "chant": bool(long_voice), "chant_every": ch.get("long_every_minutes", 3),
             "chant_reps": ch.get("long_repeats", 4)}
     meta = writer.write(info, log)
     credits = [p["credit"] for p in pics if p["source"] == "wikimedia"]
@@ -213,7 +228,7 @@ def main():
     short_url = None
     if short_mp4:
         sdesc = f"{meta.short_description}\n▶ {url}\n"
-        if chant and ch.get("in_short", True):
+        if takes and ch.get("in_short", True):
             sdesc += f"\n🎙️ {deity['mantra']} - the mantra chant voice is AI-generated (Google Gemini).\n"
         sdesc += f"\n#shorts {' '.join(hashtags[:8])}"
         sid = youtube_upload.upload(short_mp4, None, meta.short_title, sdesc, meta.tags, settings, log, publish_at)

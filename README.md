@@ -87,19 +87,27 @@ The output goes to `output/<date>_<god>/`: `video.mp4`, `short/video.mp4`, `thum
 |---|---|
 | `channel_name` | Shown in the "Subscribe" line of descriptions |
 | `video_minutes` | Length of the long video (60) |
-| `unique_music_minutes` | Minutes of new music per video. Lyria records in real time, so this is also how long Lyria takes. |
 | `music_source` | `auto` (Lyria, then synth), `lyria`, or `synth` (fastest, never touches Lyria) |
-| `images_per_video`, `seconds_per_image` | 12 × 30 s = a 6-minute picture cycle that repeats |
+| `images_per_video` | How many different images to use (20). Each is shown **once** for an equal share of the video - nothing loops |
+| `max_minutes_per_image` | If fewer good images are found than video_minutes / this, nothing is uploaded that day |
+| `chant` | AI mantra chant: `in_long`, `in_short`, `long_every_minutes`, `long_repeats`, `takes` (different recordings mixed so it isn't one clip on repeat), `voice` |
+| `upload.publish_time_ist` | Daily release time, 24-hour clock India time (`"04:30"`) |
 | `upload.privacy` | `public`, or `private` to check each video yourself before publishing |
 | `avoid_repeat_days` | Don't repeat the same god + instrument within this many days |
 
 Gods, mantras, ragas and image search words are in `deities.json`. Instruments are in `themes.json`.
 
+### No repeated content (YouTube "repetitious content" rule)
+- The music is recorded for the **full** video length - it is never looped.
+- Every image appears once; the picture sequence never loops.
+- The chant mixes several different recordings with varying pauses, timing and loudness.
+- Across days: no god + instrument repeat within `avoid_repeat_days`, and images used in the last 45 days are avoided.
+
 ## GitHub minutes
 Private repos get about 2,000 free Actions minutes a month. One daily run takes about:
-- the Lyria recording time (`unique_music_minutes`, 20), plus
-- about 15–20 minutes of rendering and uploading.
+- the Lyria recording time (= `video_minutes`, 60; the pictures are rendered at the same time), plus
+- about 15–25 minutes for images, the soundtrack and uploading.
 
-That's roughly 35–40 minutes a day, or about 1,100–1,200 a month, which fits. If you go over,
-GitHub pauses runs until next month (it doesn't charge unless you add a payment method). Making the
-repo **public** gives unlimited free minutes, and your secrets stay secret.
+That's roughly 80–90 minutes a day, or about 2,500 a month - **more than the 2,000 free minutes of a
+private repo**. Make the repo **public** (unlimited free minutes; your secrets stay secret), or GitHub
+pauses runs once the month's minutes are used up (it doesn't charge unless you add a payment method).

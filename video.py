@@ -106,20 +106,30 @@ def _segment(frame_jpg: Path, size, seconds, fps, style, overlay_png: Path | Non
 
 
 def render_visuals(images: list[Path], size, seconds_each, fps, overlay_png, work: Path, tag: str,
-                   seed: int, log=print) -> Path:
+                   seed: int, log=print, workers: int = 1) -> Path:
     rng = random.Random(seed)
     W, H = size
     big = (int(W * ZOOM_MARGIN) // 2 * 2, int(H * ZOOM_MARGIN) // 2 * 2)
-    parts = []
+    from concurrent.futures import ThreadPoolExecutor
+
     styles = ["in", "out", "left", "right"]
+    jobs = []
     for i, src in enumerate(images):
         frame = work / f"{tag}_frame{i:02d}.jpg"
         compose(src, big).save(frame, "JPEG", quality=92)
-        out = work / f"{tag}_seg{i:02d}.mp4"
         style = styles[i % 4] if i % 2 == 0 else rng.choice(styles)
+        jobs.append((frame, style, work / f"{tag}_seg{i:02d}.mp4"))
+    done = [0]
+
+    def run(job):
+        frame, style, out = job
         _segment(frame, size, seconds_each, fps, style, overlay_png, out)
-        parts.append(out)
-        log(f"    {tag}: image {i + 1}/{len(images)} rendered")
+        done[0] += 1
+        log(f"    {tag}: image {done[0]}/{len(images)} rendered")
+        return out
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        parts = list(pool.map(run, jobs))
     lst = work / f"{tag}_list.txt"
     lst.write_text("".join(f"file '{p.name}'\n" for p in parts), encoding="utf-8")
     joined = work / f"{tag}_visuals.mp4"
@@ -127,37 +137,76 @@ def render_visuals(images: list[Path], size, seconds_each, fps, overlay_png, wor
     return joined
 
 
-CHANT_RATE, CHANT_GAP = 48000, 3.0
+CHANT_RATE = 48000
 
 
-def _chant_track(src: str, length: float, reps: int, every: float, total: float, first: float) -> str:
-    """ffmpeg filter: `reps` chants with pauses, that block repeated every `every` s (0 = once), temple echo."""
-    step = length + CHANT_GAP
-    f = (f"{src}aresample={CHANT_RATE},aformat=channel_layouts=stereo,apad=pad_dur={CHANT_GAP},"
-         f"aloop=loop=-1:size={int(step * CHANT_RATE)},atrim=0:{reps * step - CHANT_GAP:.3f}")
-    if every:
-        f += f",apad=whole_dur={every:.3f},aloop=loop=-1:size={int(every * CHANT_RATE)}"
-    # apad at the end: the chant track must last the whole video, or the mix stops at the last chant
-    return f + (f",atrim=0:{total:.3f},adelay={int(first * 1000)}:all=1,"
-                f"aecho=0.8:0.55:90|180:0.28|0.15,volume=1.5,apad=whole_dur={total + first:.3f}")
+def chant_track(takes: list[Path], total: float, out: Path, seed: int, first: float = 20.0,
+                every: float = 180.0, reps: int = 4, end_margin: float = 12.0) -> Path | None:
+    """One full-length voice track: blocks of `reps` chants, a block roughly every `every` seconds
+    (every=0: one block only). To avoid an obviously repeated loop, each chant picks one of the different
+    recorded takes (never the same take twice in a row), and the pauses, block times and loudness vary."""
+    import wave
+
+    import numpy as np
+
+    clips, rate = [], None
+    for p in takes:
+        with wave.open(str(p), "rb") as w:
+            rate = rate or w.getframerate()
+            if w.getframerate() != rate or w.getnchannels() != 1:
+                continue
+            clips.append(np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32))
+    if not clips:
+        return None
+    rng = random.Random(seed)
+    track = np.zeros(int(total * rate), np.float32)
+    stop = total - end_margin
+    t, last, placed = first, -1, 0
+    while t < stop:
+        pos = t
+        for _ in range(reps):
+            choices = [i for i in range(len(clips)) if i != last] or [0]
+            last = rng.choice(choices)
+            clip = clips[last] * rng.uniform(0.88, 1.0)
+            if pos + len(clip) / rate > stop:
+                break
+            s = int(pos * rate)
+            track[s:s + len(clip)] += clip
+            placed += 1
+            pos += len(clip) / rate + rng.uniform(2.4, 3.8)
+        if not every:
+            break
+        t += every + rng.uniform(-25, 25)
+    if not placed:
+        return None
+    with wave.open(str(out), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(np.clip(track, -32768, 32767).astype(np.int16).tobytes())
+    return out
 
 
-def _with_chant(music: str, chant_filter: str, out_label: str) -> str:
-    """Mixes the chant over the music; the music dips only while the mantra is being chanted."""
-    return (f"{chant_filter},asplit[v1][v2];{music}aresample={CHANT_RATE},aformat=channel_layouts=stereo[mu];"
+def _with_chant(music: str, voice: str, out_label: str) -> str:
+    """Mixes the voice track over the music with a temple echo; the music dips only while the mantra is chanted."""
+    return (f"{voice}aresample={CHANT_RATE},aformat=channel_layouts=stereo,"
+            f"aecho=0.8:0.55:90|180:0.28|0.15,volume=1.5,asplit[v1][v2];"
+            f"{music}aresample={CHANT_RATE},aformat=channel_layouts=stereo[mu];"
             f"[mu][v1]sidechaincompress=threshold=0.03:ratio=5:attack=40:release=900[md];"
             f"[md][v2]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95{out_label}")
 
 
-def long_audio(music: Path, total: float, out: Path, xfade=8.0, chant: Path | None = None,
-               chant_every: float = 180, chant_reps: int = 4) -> Path:
-    """Repeats the music with smooth crossfades until it fills the video (+ the mantra chant now and then)."""
+def long_audio(music: Path, total: float, out: Path, xfade=8.0, voice_track: Path | None = None) -> Path:
+    """The soundtrack: the music (made as long as the video, so nothing repeats) + the chant track.
+    Only if the music is shorter than the video (should not happen) is it extended with crossfades."""
     unique = duration(music)
     copies = 1
+    if total - unique <= 15:  # a few seconds short: pad with silence under the fade-out, never loop
+        unique = total
     while unique * copies - xfade * (copies - 1) < total:
         copies += 1
     if copies == 1:
-        chain, last = "[0:a]anull[m]", "[m]"
+        chain, last = f"[0:a]apad=whole_dur={total:.2f}[m]", "[m]"
     else:
         steps, prev = [], "[0:a]"
         for k in range(1, copies):
@@ -165,38 +214,38 @@ def long_audio(music: Path, total: float, out: Path, xfade=8.0, chant: Path | No
             prev = f"[x{k}]"
         chain, last = ";".join(steps), prev
     fades = f"afade=t=in:d=3,afade=t=out:st={total - 8:.2f}:d=8"
-    if chant:
-        ct = _chant_track(f"[{copies}:a]", duration(chant), chant_reps, chant_every, total - 12, 20.0)
-        fc = f"{chain};{last}atrim=0:{total:.2f}[mt];" + _with_chant("[mt]", ct, "[mx]") + f";[mx]{fades}[a]"
+    if voice_track:
+        fc = (f"{chain};{last}atrim=0:{total:.2f}[mt];" + _with_chant("[mt]", f"[{copies}:a]", "[mx]")
+              + f";[mx]{fades}[a]")
     else:
         fc = f"{chain};{last}atrim=0:{total:.2f},{fades}[a]"
     args = []
     for _ in range(copies):
         args += ["-i", music]
-    if chant:
-        args += ["-i", chant]
+    if voice_track:
+        args += ["-i", voice_track]
     ffmpeg(args + ["-filter_complex", fc, "-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", out],
            timeout=2400)
     return out
 
 
 def mux(visuals: Path, audio: Path, total: float, out: Path) -> Path:
-    ffmpeg(["-stream_loop", "-1", "-i", visuals, "-i", audio, "-map", "0:v", "-map", "1:a", "-c", "copy",
+    ffmpeg(["-i", visuals, "-i", audio, "-map", "0:v", "-map", "1:a", "-c", "copy",
             "-t", f"{total:.2f}", "-movflags", "+faststart", out], timeout=2400)
     return out
 
 
-def short_audio(music: Path, seconds: float, out: Path, chant: Path | None = None) -> Path:
-    """Music for the Short; with `chant`, the mantra is repeated over it (temple echo, music lowered)."""
+def short_audio(music: Path, seconds: float, out: Path, takes: list[Path] | None = None, seed: int = 0) -> Path:
+    """Music for the Short; with chant `takes`, the mantra is chanted over it (temple echo, music lowered)."""
     start = min(45.0, max(0.0, duration(music) - seconds - 5))
     fades = f"afade=t=in:d=1.5,afade=t=out:st={seconds - 3:.2f}:d=3"
-    if not chant:
+    track = chant_track(takes, seconds, out.with_name("short_voice.wav"), seed, first=2.5, every=0,
+                        reps=20, end_margin=4) if takes else None
+    if not track:
         ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-af", fades, "-c:a", "aac", "-b:a", "192k", out])
         return out
-    length = duration(chant)
-    reps = max(1, int((seconds - 4 - 2.5 + CHANT_GAP) // (length + CHANT_GAP)))  # whole chants, before fade-out
-    graph = _with_chant("[0:a]", _chant_track("[1:a]", length, reps, 0, seconds, 2.5), "[mx]") + f";[mx]{fades}[a]"
-    ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-i", chant, "-filter_complex", graph,
+    graph = _with_chant("[0:a]", "[1:a]", "[mx]") + f";[mx]{fades}[a]"
+    ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-i", track, "-filter_complex", graph,
             "-map", "[a]", "-c:a", "aac", "-b:a", "192k", out])
     return out
 
@@ -230,24 +279,27 @@ def thumbnail(src: Path, mantra: str, line2: str, tag: str, out: Path, size=(128
     return out
 
 
-def build_long(images, music, settings, theme_label, mantra, minutes, work: Path, out: Path, seed, log=print,
-               chant: Path | None = None):
+def long_visuals(images, settings, theme_label, mantra, minutes, work: Path, seed, log=print) -> Path:
+    """Every image is shown ONCE, each for an equal share of the video, so the picture never loops."""
     size = tuple(settings["resolution"])
-    fps = settings.get("fps", 24)
     total = minutes * 60
+    each = total / len(images) + 0.5  # a little extra so the visuals are never shorter than the audio
     ov = overlay(size, mantra, f"{theme_label} Music", work / "overlay.png")
-    log(f"  rendering {len(images)} image segments")
-    vis = render_visuals(images, size, settings.get("seconds_per_image", 30), fps, ov, work, "long", seed, log)
+    log(f"  rendering {len(images)} images, {each / 60:.1f} min each (no repeats)")
+    return render_visuals(images, size, each, settings.get("fps", 24), ov, work, "long", seed, log, workers=2)
+
+
+def finish_long(visuals: Path, music: Path, minutes, work: Path, out: Path, log=print,
+                voice_track: Path | None = None) -> Path:
+    total = minutes * 60
     log(f"  building the {minutes:.0f}-minute soundtrack")
-    ch = settings.get("chant", {})
-    audio = long_audio(music, total, work / "long_audio.m4a", chant=chant,
-                       chant_every=ch.get("long_every_minutes", 3) * 60, chant_reps=ch.get("long_repeats", 4))
-    mux(vis, audio, total, out)
+    audio = long_audio(music, total, work / "long_audio.m4a", voice_track=voice_track)
+    mux(visuals, audio, total, out)
     return out
 
 
 def build_short(images, music, settings, mantra, minutes_long, work: Path, out: Path, seed, log=print,
-                chant: Path | None = None):
+                takes: list[Path] | None = None):
     W, H = settings["resolution"]
     size = (min(W, H), max(W, H))
     seconds = settings.get("shorts", {}).get("seconds", 58)
@@ -255,6 +307,6 @@ def build_short(images, music, settings, mantra, minutes_long, work: Path, out: 
     ov = overlay(size, mantra, f"Full {minutes_long:.0f} min video on the channel", work / "overlay_short.png",
                  vertical=True)
     vis = render_visuals(picks, size, seconds / len(picks), settings.get("fps", 24), ov, work, "short", seed, log)
-    audio = short_audio(music, seconds, work / "short_audio.m4a", chant)
+    audio = short_audio(music, seconds, work / "short_audio.m4a", takes, seed)
     mux(vis, audio, seconds, out)
     return out

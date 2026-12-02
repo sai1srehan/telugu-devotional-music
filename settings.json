@@ -3,12 +3,11 @@
   "channel_name": "",
 
   "video_minutes": 60,
-  "unique_music_minutes": 20,
   "music_source": "auto",
   "lyria_model": "models/lyria-realtime-exp",
 
-  "images_per_video": 12,
-  "seconds_per_image": 30,
+  "images_per_video": 20,
+  "max_minutes_per_image": 7.5,
   "resolution": [1920, 1080],
   "fps": 24,
 
@@ -22,6 +21,7 @@
     "in_long": true,
     "long_every_minutes": 3,
     "long_repeats": 4,
+    "takes": 3,
     "voice": "Charon"
   },
 
