@@ -40,7 +40,19 @@ def _available_cached(client):
     return _models_cache
 
 
+def _is_speech(name: str) -> bool:
+    """Text-to-speech models (any family, flash or pro). Live / native-audio models are a different API."""
+    return ("tts" in name or "speech" in name) and not any(x in name for x in ("live", "native-audio"))
+
+
 def _ranked(models, kind):
+    if kind == "tts":
+        found = [n for n, _ in models if _is_speech(n)]
+        # flash before pro (bigger free quota), stable before preview, newest first
+        found.sort(key=lambda n: ("pro" not in n, "preview" not in n and "exp" not in n, _version(n)),
+                   reverse=True)
+        return found
+
     def ok(name, actions):
         if not name.startswith("gemini-") or "flash" not in name:
             return False
@@ -70,7 +82,12 @@ def resolve(client, preferred: str | None, kind: str = "text") -> str:
 
     ranked = _ranked(models, kind)
     if not ranked:
-        raise RuntimeError(f"No Gemini {kind} model available for this API key. Models seen: {sorted(names)[:30]}")
+        if kind == "tts":
+            audio = sorted(n for n in names if any(x in n for x in ("tts", "audio", "speech", "voice")))
+            raise RuntimeError(f"No Gemini text-to-speech model available for this API key. Audio-related models "
+                               f"seen: {audio or 'none'} ({len(names)} models in total)")
+        raise RuntimeError(f"No Gemini {kind} model available for this API key. Models seen: "
+                           f"{sorted(n for n in names if n.startswith('gemini-'))[:40]}")
     chosen = ranked[0]
     print(f"  (using Gemini model {chosen}" + (f" - '{preferred}' is not available)" if preferred else ")"), flush=True)
     _cache[key] = chosen

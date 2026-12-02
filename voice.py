@@ -66,7 +66,7 @@ def chants(mantra_te: str, mantra: str, deity_name: str, out_dir: Path, voice_na
             log(f"  chant take {i + 1} ready ({secs:.1f}s)")
         except Exception as e:
             log(f"  ! chant take {i + 1} failed ({type(e).__name__}: {str(e)[:150]})")
-            if not made and i == 0 and "quota" in str(e).lower():
+            if not made and i == 0 and any(x in str(e).lower() for x in ("quota", "no gemini")):
                 break
     if not made:
         log("  ! no mantra chant could be made - videos without chant")
