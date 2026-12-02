@@ -147,18 +147,24 @@ def main():
                          f"not uploading a low-quality video. Add more search words for '{key}' in deities.json.")
     paths = [p["path"] for p in pics]
 
-    # the long video's pictures are rendered in the background while the music records (saves ~1 hour)
-    pool = ThreadPoolExecutor(max_workers=1)
-    visuals_job = pool.submit(video.long_visuals, paths, settings, theme["label"], deity["mantra"], minutes,
-                              tmp, seed, log)
-
-    # 2. music + mantra chant - the music is as long as the video, so nothing in it repeats
-    log("2/5 Music")
+    # mantra chant FIRST (takes seconds): if it is wanted but can't be made, stop now - not after an hour
+    log("2/5 Mantra chant + music")
     ch = settings.get("chant", {})
     takes = []
     if ch.get("in_long", True) or ch.get("in_short", True):
         takes = voice.chants(deity["mantra_te"], deity["mantra"], deity["name"], tmp / "chant",
                              ch.get("voice", "Charon"), ch.get("takes", 3), log)
+        if not takes and ch.get("required", True):
+            raise SystemExit("The mantra chant voice could not be made (see the lines above), so nothing is "
+                             "uploaded today - a video without the chant is not what this channel posts. "
+                             "To post music-only on such days, set \"required\": false under \"chant\" in settings.json.")
+
+    # the long video's pictures are rendered in the background while the music records (saves ~1 hour)
+    pool = ThreadPoolExecutor(max_workers=1)
+    visuals_job = pool.submit(video.long_visuals, paths, settings, theme["label"], deity["mantra"], minutes,
+                              tmp, seed, log)
+
+    # music - as long as the video, so nothing in it repeats
     wav, source = music_mod.make_music(tmp / "music.wav", minutes * 60, theme, deity, raga, settings, seed, log)
     if duration(wav) < minutes * 60 - 5:  # never loop music to fill the time
         log(f"  ! music is only {duration(wav) / 60:.1f} min - making the full length with the synth instead")
