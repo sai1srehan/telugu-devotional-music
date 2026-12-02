@@ -1,0 +1,339 @@
+{
+  "weekdays": {
+    "monday": [
+      "shiva"
+    ],
+    "tuesday": [
+      "hanuman",
+      "subrahmanya"
+    ],
+    "wednesday": [
+      "ganesha",
+      "krishna"
+    ],
+    "thursday": [
+      "sai_baba"
+    ],
+    "friday": [
+      "lakshmi",
+      "durga",
+      "saraswati"
+    ],
+    "saturday": [
+      "venkateswara",
+      "rama",
+      "vishnu"
+    ],
+    "sunday": [
+      "surya",
+      "ayyappa",
+      "krishna"
+    ]
+  },
+  "deities": {
+    "shiva": {
+      "name": "Lord Shiva",
+      "telugu": "శివుడు",
+      "mantra": "Om Namah Shivaya",
+      "mantra_te": "ఓం నమః శివాయ",
+      "ragas": [
+        "Shivaranjani",
+        "Hindolam",
+        "Revati"
+      ],
+      "mood": "deep, meditative, mystical",
+      "wikimedia": [
+        "Shiva Raja Ravi Varma",
+        "Shiva painting",
+        "Shiva Nataraja",
+        "Shiva lingam temple"
+      ],
+      "pixabay": [
+        "shiva",
+        "mahadev",
+        "shiva lingam"
+      ]
+    },
+    "hanuman": {
+      "name": "Lord Hanuman",
+      "telugu": "హనుమాన్",
+      "mantra": "Jai Hanuman",
+      "mantra_te": "జై హనుమాన్",
+      "ragas": [
+        "Madhyamavati",
+        "Mohanam"
+      ],
+      "mood": "strong, courageous, uplifting",
+      "wikimedia": [
+        "Hanuman painting",
+        "Hanuman Raja Ravi Varma",
+        "Hanuman statue",
+        "Hanuman idol",
+        "Anjaneya"
+      ],
+      "pixabay": [
+        "hanuman",
+        "anjaneya"
+      ]
+    },
+    "subrahmanya": {
+      "name": "Lord Subrahmanya Swamy",
+      "telugu": "సుబ్రహ్మణ్య స్వామి",
+      "mantra": "Om Saravana Bhava",
+      "mantra_te": "ఓం శరవణ భవ",
+      "ragas": [
+        "Hamsadhwani",
+        "Mohanam"
+      ],
+      "mood": "radiant, devotional, energetic",
+      "wikimedia": [
+        "Kartikeya painting",
+        "Murugan painting",
+        "Kartikeya Raja Ravi Varma",
+        "Murugan idol",
+        "Subrahmanya temple",
+        "Skanda painting"
+      ],
+      "pixabay": [
+        "murugan",
+        "kartikeya",
+        "subramanya"
+      ]
+    },
+    "ganesha": {
+      "name": "Lord Ganesha",
+      "telugu": "వినాయకుడు",
+      "mantra": "Om Gam Ganapataye Namaha",
+      "mantra_te": "ఓం గం గణపతయే నమః",
+      "ragas": [
+        "Hamsadhwani",
+        "Mohanam"
+      ],
+      "mood": "joyful, auspicious, bright",
+      "wikimedia": [
+        "Ganesha Raja Ravi Varma",
+        "Ganesha painting",
+        "Ganesha idol"
+      ],
+      "pixabay": [
+        "ganesha",
+        "ganpati"
+      ]
+    },
+    "krishna": {
+      "name": "Lord Krishna",
+      "telugu": "శ్రీ కృష్ణుడు",
+      "mantra": "Hare Krishna",
+      "mantra_te": "హరే కృష్ణ",
+      "ragas": [
+        "Mohanam",
+        "Kalyani",
+        "Abhogi"
+      ],
+      "mood": "sweet, playful, loving",
+      "wikimedia": [
+        "Krishna Raja Ravi Varma",
+        "Krishna painting",
+        "Krishna flute painting"
+      ],
+      "pixabay": [
+        "krishna",
+        "radha krishna"
+      ]
+    },
+    "sai_baba": {
+      "name": "Shirdi Sai Baba",
+      "telugu": "షిర్డీ సాయిబాబా",
+      "mantra": "Om Sai Ram",
+      "mantra_te": "ఓం సాయి రామ్",
+      "ragas": [
+        "Mohanam",
+        "Madhyamavati"
+      ],
+      "mood": "peaceful, compassionate, gentle",
+      "wikimedia": [
+        "Sai Baba of Shirdi",
+        "Shirdi Sai Baba",
+        "Sai Baba painting",
+        "Sai Baba idol"
+      ],
+      "pixabay": [
+        "sai baba",
+        "shirdi"
+      ]
+    },
+    "lakshmi": {
+      "name": "Goddess Lakshmi",
+      "telugu": "శ్రీ మహాలక్ష్మి",
+      "mantra": "Om Mahalakshmyai Namaha",
+      "mantra_te": "ఓం మహాలక్ష్మ్యై నమః",
+      "ragas": [
+        "Hamsadhwani",
+        "Kalyani"
+      ],
+      "mood": "graceful, prosperous, auspicious",
+      "wikimedia": [
+        "Lakshmi Raja Ravi Varma",
+        "Lakshmi painting",
+        "Gaja Lakshmi"
+      ],
+      "pixabay": [
+        "lakshmi",
+        "goddess lakshmi",
+        "diya lamp"
+      ]
+    },
+    "durga": {
+      "name": "Goddess Durga",
+      "telugu": "దుర్గా దేవి",
+      "mantra": "Om Dum Durgayei Namaha",
+      "mantra_te": "ఓం దుం దుర్గాయై నమః",
+      "ragas": [
+        "Hindolam",
+        "Revati"
+      ],
+      "mood": "powerful, protective, divine",
+      "wikimedia": [
+        "Durga painting",
+        "Durga Raja Ravi Varma",
+        "Durga idol",
+        "Durga Puja idol",
+        "Mahishasuramardini"
+      ],
+      "pixabay": [
+        "durga",
+        "goddess durga"
+      ]
+    },
+    "saraswati": {
+      "name": "Goddess Saraswati",
+      "telugu": "సరస్వతీ దేవి",
+      "mantra": "Om Aim Saraswatyai Namaha",
+      "mantra_te": "ఓం ఐం సరస్వత్యై నమః",
+      "ragas": [
+        "Kalyani",
+        "Abhogi"
+      ],
+      "mood": "serene, wise, gentle",
+      "wikimedia": [
+        "Saraswati Raja Ravi Varma",
+        "Saraswati painting",
+        "Saraswati veena"
+      ],
+      "pixabay": [
+        "saraswati"
+      ]
+    },
+    "venkateswara": {
+      "name": "Lord Venkateswara",
+      "telugu": "శ్రీ వెంకటేశ్వర స్వామి",
+      "mantra": "Om Namo Venkatesaya",
+      "mantra_te": "ఓం నమో వేంకటేశాయ",
+      "ragas": [
+        "Mohanam",
+        "Kalyani",
+        "Madhyamavati"
+      ],
+      "mood": "majestic, devotional, serene",
+      "wikimedia": [
+        "Venkateswara painting",
+        "Venkateswara",
+        "Tirumala Venkateswara Temple",
+        "Srinivasa painting",
+        "Balaji painting",
+        "Venkateswara idol"
+      ],
+      "pixabay": [
+        "venkateswara",
+        "balaji",
+        "tirupati",
+        "srinivasa"
+      ]
+    },
+    "rama": {
+      "name": "Lord Rama",
+      "telugu": "శ్రీ రాముడు",
+      "mantra": "Sri Rama Jaya Rama",
+      "mantra_te": "శ్రీ రామ జయ రామ",
+      "ragas": [
+        "Mohanam",
+        "Madhyamavati"
+      ],
+      "mood": "noble, calm, devotional",
+      "wikimedia": [
+        "Rama Raja Ravi Varma",
+        "Rama painting",
+        "Rama Sita painting",
+        "Rama idol",
+        "Rama Pattabhishekam"
+      ],
+      "pixabay": [
+        "lord rama",
+        "shri ram"
+      ]
+    },
+    "vishnu": {
+      "name": "Lord Vishnu",
+      "telugu": "శ్రీ మహావిష్ణువు",
+      "mantra": "Om Namo Narayanaya",
+      "mantra_te": "ఓం నమో నారాయణాయ",
+      "ragas": [
+        "Kalyani",
+        "Mohanam"
+      ],
+      "mood": "cosmic, calm, majestic",
+      "wikimedia": [
+        "Vishnu Raja Ravi Varma",
+        "Vishnu painting",
+        "Anantashayana Vishnu"
+      ],
+      "pixabay": [
+        "vishnu"
+      ]
+    },
+    "surya": {
+      "name": "Lord Surya",
+      "telugu": "సూర్య భగవానుడు",
+      "mantra": "Om Suryaya Namaha",
+      "mantra_te": "ఓం సూర్యాయ నమః",
+      "ragas": [
+        "Bhupalam",
+        "Mohanam"
+      ],
+      "mood": "bright, morning, energising",
+      "wikimedia": [
+        "Surya painting",
+        "Surya Hindu god",
+        "Konark Sun Temple",
+        "Surya sculpture",
+        "Surya bronze"
+      ],
+      "pixabay": [
+        "sunrise temple",
+        "sun god"
+      ]
+    },
+    "ayyappa": {
+      "name": "Lord Ayyappa",
+      "telugu": "అయ్యప్ప స్వామి",
+      "mantra": "Swamiye Saranam Ayyappa",
+      "mantra_te": "స్వామియే శరణం అయ్యప్ప",
+      "ragas": [
+        "Madhyamavati",
+        "Mohanam"
+      ],
+      "mood": "devotional, steady, peaceful",
+      "wikimedia": [
+        "Ayyappan",
+        "Sabarimala",
+        "Ayyappa painting",
+        "Ayyappan idol",
+        "Manikandan"
+      ],
+      "pixabay": [
+        "ayyappa",
+        "sabarimala"
+      ]
+    }
+  }
+}

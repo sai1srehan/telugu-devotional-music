@@ -1,0 +1,6 @@
+{
+  "_how_to_use": "Add festival dates (YYYY-MM-DD, India date) and the god to feature. On that date the video becomes a festival special. Check dates in a Telugu calendar (panchangam) each year, because they move.",
+  "_example": {"deity": "shiva", "festival": "Maha Shivaratri"},
+  "dates": {
+  }
+}

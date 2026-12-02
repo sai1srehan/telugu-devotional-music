@@ -1,0 +1,31 @@
+{
+  "language": "Telugu",
+  "channel_name": "",
+
+  "video_minutes": 60,
+  "unique_music_minutes": 20,
+  "music_source": "auto",
+  "lyria_model": "models/lyria-realtime-exp",
+
+  "images_per_video": 12,
+  "seconds_per_image": 30,
+  "resolution": [1920, 1080],
+  "fps": 24,
+
+  "shorts": {
+    "enabled": true,
+    "seconds": 58
+  },
+
+  "avoid_repeat_days": 21,
+
+  "channel_hashtags": ["#TeluguDevotional", "#BhakthiSongs", "#Telugu"],
+
+  "upload": {
+    "enabled": true,
+    "privacy": "public",
+    "category_id": "10",
+    "playlists": true,
+    "ai_disclosure": true
+  }
+}

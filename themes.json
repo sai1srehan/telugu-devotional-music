@@ -1,0 +1,116 @@
+{
+  "_thumbnail_lines": [
+    "PEACEFUL {instr}",
+    "DIVINE {instr}",
+    "MORNING BLESSINGS",
+    "POSITIVE ENERGY",
+    "DEEP MEDITATION",
+    "CALM MIND",
+    "HOME PUJA MUSIC",
+    "SOOTHING {instr}",
+    "SLEEP & RELAX",
+    "STUDY & FOCUS",
+    "MORNING PRAYER",
+    "INNER PEACE"
+  ],
+  "bansuri": {
+    "label": "Flute",
+    "prompts": [
+      [
+        "Indian bansuri bamboo flute playing a slow devotional melody",
+        2.0
+      ],
+      [
+        "tanpura drone",
+        1.0
+      ],
+      [
+        "soft temple bells",
+        0.4
+      ]
+    ],
+    "drums": false,
+    "bpm": 66,
+    "synth": "flute"
+  },
+  "veena": {
+    "label": "Veena",
+    "prompts": [
+      [
+        "Saraswati veena, Carnatic classical devotional melody",
+        2.0
+      ],
+      [
+        "tanpura drone",
+        1.0
+      ]
+    ],
+    "drums": false,
+    "bpm": 70,
+    "synth": "veena"
+  },
+  "violin": {
+    "label": "Carnatic Violin",
+    "prompts": [
+      [
+        "Carnatic violin playing a slow devotional alapana",
+        2.0
+      ],
+      [
+        "tanpura drone",
+        1.0
+      ]
+    ],
+    "drums": false,
+    "bpm": 64,
+    "synth": "flute"
+  },
+  "santoor_flute": {
+    "label": "Santoor & Flute",
+    "prompts": [
+      [
+        "santoor",
+        1.5
+      ],
+      [
+        "bansuri flute",
+        1.2
+      ],
+      [
+        "tanpura drone",
+        0.8
+      ],
+      [
+        "calm ambient meditation",
+        0.6
+      ]
+    ],
+    "drums": false,
+    "bpm": 60,
+    "synth": "veena"
+  },
+  "temple_ensemble": {
+    "label": "Temple Instrumental",
+    "prompts": [
+      [
+        "Indian temple devotional instrumental with flute and veena",
+        1.6
+      ],
+      [
+        "soft mridangam percussion",
+        0.7
+      ],
+      [
+        "temple bells",
+        0.6
+      ],
+      [
+        "tanpura drone",
+        0.8
+      ]
+    ],
+    "drums": true,
+    "bpm": 76,
+    "synth": "flute"
+  }
+}
