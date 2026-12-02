@@ -21,6 +21,7 @@ except ImportError:
 import images as image_mod
 import music as music_mod
 import video
+import voice
 import writer
 import youtube_upload
 from media import duration
@@ -159,8 +160,13 @@ def main():
     short_mp4 = None
     if settings.get("shorts", {}).get("enabled", True):
         (work / "short").mkdir()
+        sh = settings.get("shorts", {})
+        chant = None
+        if sh.get("mantra_chant", True):
+            chant = voice.chant(deity["mantra_te"], deity["mantra"], deity["name"], tmp / "chant.wav",
+                                sh.get("chant_voice", "Charon"), log)
         short_mp4 = video.build_short(paths, wav, settings, deity["mantra"], minutes, tmp,
-                                      work / "short" / "video.mp4", seed, log)
+                                      work / "short" / "video.mp4", seed, log, chant)
 
     # 4. words + thumbnail
     log("4/5 Title, description, thumbnail")
@@ -200,7 +206,10 @@ def main():
             history.setdefault("playlists", {}), log)
     short_url = None
     if short_mp4:
-        sdesc = f"{meta.short_description}\n▶ {url}\n\n{' '.join(hashtags)} #shorts"
+        sdesc = f"{meta.short_description}\n▶ {url}\n"
+        if chant:
+            sdesc += f"\n🎙️ {deity['mantra']} - the mantra chant voice is AI-generated (Google Gemini).\n"
+        sdesc += f"\n{' '.join(hashtags)} #shorts"
         sid = youtube_upload.upload(short_mp4, None, meta.short_title, sdesc, meta.tags, settings, log)
         short_url = f"https://youtu.be/{sid}"
         (work / "short" / "youtube_url.txt").write_text(short_url, encoding="utf-8")

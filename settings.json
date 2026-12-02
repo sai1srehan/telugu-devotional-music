@@ -14,7 +14,9 @@
 
   "shorts": {
     "enabled": true,
-    "seconds": 58
+    "seconds": 58,
+    "mantra_chant": true,
+    "chant_voice": "Charon"
   },
 
   "avoid_repeat_days": 21,

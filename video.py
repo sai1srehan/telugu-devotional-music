@@ -156,10 +156,24 @@ def mux(visuals: Path, audio: Path, total: float, out: Path) -> Path:
     return out
 
 
-def short_audio(music: Path, seconds: float, out: Path) -> Path:
+def short_audio(music: Path, seconds: float, out: Path, chant: Path | None = None) -> Path:
+    """Music for the Short; with `chant`, the mantra is repeated over it (temple echo, music lowered)."""
     start = min(45.0, max(0.0, duration(music) - seconds - 5))
-    ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-af",
-            f"afade=t=in:d=1.5,afade=t=out:st={seconds - 3:.2f}:d=3", "-c:a", "aac", "-b:a", "192k", out])
+    fades = f"afade=t=in:d=1.5,afade=t=out:st={seconds - 3:.2f}:d=3"
+    if not chant:
+        ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-af", fades, "-c:a", "aac", "-b:a", "192k", out])
+        return out
+    rate, first, gap = 48000, 2.5, 3.0
+    length = duration(chant)
+    step = length + gap
+    reps = max(1, int((seconds - 4 - first + gap) // step))  # whole chants only, done before the fade-out
+    graph = (f"[1:a]aresample={rate},aformat=channel_layouts=stereo,apad=pad_dur={gap},"
+             f"aloop=loop=-1:size={int(step * rate)},atrim=0:{reps * step - gap:.3f},"
+             f"adelay={int(first * 1000)}:all=1,aecho=0.8:0.55:90|180:0.28|0.15,volume=1.5[v];"
+             f"[0:a]aresample={rate},volume=0.5[m];"
+             f"[m][v]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95,{fades}[a]")
+    ffmpeg(["-ss", start, "-t", seconds, "-i", music, "-i", chant, "-filter_complex", graph,
+            "-map", "[a]", "-c:a", "aac", "-b:a", "192k", out])
     return out
 
 
@@ -205,7 +219,8 @@ def build_long(images, music, settings, theme_label, mantra, minutes, work: Path
     return out
 
 
-def build_short(images, music, settings, mantra, minutes_long, work: Path, out: Path, seed, log=print):
+def build_short(images, music, settings, mantra, minutes_long, work: Path, out: Path, seed, log=print,
+                chant: Path | None = None):
     W, H = settings["resolution"]
     size = (min(W, H), max(W, H))
     seconds = settings.get("shorts", {}).get("seconds", 58)
@@ -213,6 +228,6 @@ def build_short(images, music, settings, mantra, minutes_long, work: Path, out: 
     ov = overlay(size, mantra, f"Full {minutes_long:.0f} min video on the channel", work / "overlay_short.png",
                  vertical=True)
     vis = render_visuals(picks, size, seconds / len(picks), settings.get("fps", 24), ov, work, "short", seed, log)
-    audio = short_audio(music, seconds, work / "short_audio.m4a")
+    audio = short_audio(music, seconds, work / "short_audio.m4a", chant)
     mux(vis, audio, seconds, out)
     return out
