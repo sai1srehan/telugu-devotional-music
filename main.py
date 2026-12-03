@@ -126,25 +126,41 @@ def main():
     if settings.get("upload", {}).get("enabled", True) and not args.no_upload:
         youtube_upload.check_login(log, minutes)
 
-    work = OUT / f"{day}_{key}"
-    shutil.rmtree(work, ignore_errors=True)
-    work.mkdir(parents=True)
-    tmp = work / "work"
-    tmp.mkdir()
-
-    # 1. images (first, because it's quick and the run should stop early if there aren't enough)
-    log("1/5 Images")
-    used_urls = {u for v in recent(history, day, 45) for u in v.get("images", [])}
-    pics, checked = image_mod.gather(deity, n_images, tmp / "img", used_urls, seed, log)
+    # 1. images (first, because it's quick and the run should stop early if there aren't enough).
+    # If today's god doesn't have enough good images, a backup god from deities.json is used instead.
     will_upload = settings.get("upload", {}).get("enabled", True) and not args.no_upload
-    if will_upload and not checked:
-        raise SystemExit("Gemini couldn't check the images (see above), so nothing is uploaded today - "
-                         "unchecked images can be unrelated or disrespectful, which hurts the channel.")
-    # no repeated content: each image is shown once, so an hour needs enough different images
-    need = max(4, math.ceil(minutes / settings.get("max_minutes_per_image", 7.5)))
-    if len(pics) < min(need, n_images):
-        raise SystemExit(f"Only {len(pics)} good images for {deity['name']} (need {need} so no picture repeats) - "
-                         f"not uploading a low-quality video. Add more search words for '{key}' in deities.json.")
+    need = max(4, math.ceil(minutes / settings.get("max_minutes_per_image", 7.5)))  # each image shown once
+    used_urls = {u for v in recent(history, day, 45) for u in v.get("images", [])}
+    gods = load("deities.json")
+    tries = [key] if args.deity else list(dict.fromkeys(
+        [key] + gods["weekdays"][weekday] + gods.get("backup", {}).get(weekday, []) + gods.get("backup", {}).get("any", [])))
+    problem = ""
+    for attempt, try_key in enumerate(tries):
+        if attempt:
+            log(f"  -> trying a backup god instead: {try_key}")
+            key, deity, theme_key, theme, raga, festival, weekday = choose(
+                day, history, settings, argparse.Namespace(**{**vars(args), "deity": try_key}))
+            log(f"== {day} ({weekday}) | {deity['name']} | {theme['label']} | raga {raga} | {minutes:.0f} min ==")
+        work = OUT / f"{day}_{key}"
+        shutil.rmtree(work, ignore_errors=True)
+        work.mkdir(parents=True)
+        tmp = work / "work"
+        tmp.mkdir()
+        log("1/5 Images")
+        pics, checked = image_mod.gather(deity, n_images, tmp / "img", used_urls, seed, log)
+        if will_upload and not checked:
+            problem = ("Gemini couldn't check the images (see above), so nothing is uploaded today - "
+                       "unchecked images can be unrelated or disrespectful, which hurts the channel.")
+        elif len(pics) < min(need, n_images):
+            problem = (f"Only {len(pics)} good images for {deity['name']} (need {need} so no picture repeats). "
+                       f"Add more search words for '{key}' in deities.json.")
+        else:
+            problem = ""
+            break
+        log(f"  ! {problem}")
+        shutil.rmtree(work, ignore_errors=True)
+    if problem:
+        raise SystemExit(f"No god had enough good images today - not uploading a low-quality video. Last problem: {problem}")
     paths = [p["path"] for p in pics]
 
     # mantra chant FIRST (takes seconds): if it is wanted but can't be made, stop now - not after an hour

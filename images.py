@@ -42,7 +42,7 @@ def _remember_approved(god: str, items: list[dict]):
 
 UA = {"User-Agent": "telugu-devotional-video-maker/1.0 (automated video tool; python-requests)"}
 _GENERIC = {"painting", "raja", "ravi", "varma", "temple", "statue", "idol", "lord", "goddess", "of", "the",
-            "photograph", "hindu", "god", "shri", "sri"}
+            "photograph", "hindu", "god", "shri", "sri", "murti", "mandir", "samadhi"}
 _DEVOTIONAL = ("painting", "idol", "temple", "statue", "murti", "ravi varma", "deity", "god", "lord", "swamy",
                "swami", "goddess", "oleograph", "lithograph", "bronze", "sculpture", "shrine", "puja")
 _SKIP = ("map", "logo", "diagram", "stamp", "flag", "coin", "chart", "svg", "poster", "advert", "text",

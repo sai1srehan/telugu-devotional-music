@@ -155,11 +155,18 @@
         "Sai Baba of Shirdi",
         "Shirdi Sai Baba",
         "Sai Baba painting",
-        "Sai Baba idol"
+        "Sai Baba idol",
+        "Sai Baba statue",
+        "Sai Baba temple",
+        "Shirdi Sai Baba murti",
+        "Sai Baba mandir"
       ],
       "pixabay": [
         "sai baba",
-        "shirdi"
+        "shirdi",
+        "saibaba",
+        "sai baba statue",
+        "sai baba temple"
       ]
     },
     "lakshmi": {
@@ -335,5 +342,18 @@
         "sabarimala"
       ]
     }
+  },
+  "backup": {
+    "_note": "Used when the day's god has too few good images: the weekday's other gods first, then these.",
+    "thursday": [
+      "vishnu",
+      "venkateswara"
+    ],
+    "any": [
+      "venkateswara",
+      "shiva",
+      "krishna",
+      "ganesha"
+    ]
   }
 }
